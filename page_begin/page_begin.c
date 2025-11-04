@@ -1,22 +1,7 @@
-#include "page_begin.h"
+include "page_begin.h"
 
-#include <stdio.h>
-static void display_result(void *ptr, size_t page_size, void *expected_result)
-{
-    void *res = page_begin(ptr, page_size);
-    printf("ptr: %p\n", ptr);
-    printf("page_size: %lu\n", page_size);
-    printf("expected_result: %p\n", expected_result);
-    printf("result: %p\n", res);
-    printf(expected_result == res ? "OK\n" : "KO\n");
-}
-int main(void)
-{
-    display_result((void *)0x1234ffea, 4096, (void *)0x1234f000);
-    display_result((void *)0x1234ffea, 256, (void *)0x1234ff00);
-}
-
-void *page_begin(void *ptr, size_t page_size)
+    void *
+    page_begin(void *ptr, size_t page_size)
 {
     char *ptr2 = ptr;
     return ptr2 - ((size_t)ptr & (page_size - 1));
