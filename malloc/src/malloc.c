@@ -52,7 +52,7 @@ __attribute__((visibility("default"))) void free(void *ptr)
 	
 	struct bucket* begin = page_begin(ptr,4096);
 	if(!is_a_bucket(bucket, begin)){
-		warnx("you are trying to free a non allocated pointer");
+//		warnx("you are trying to free a non allocated pointer");
 		return;
 	}
 	size_t n = get_block_number(begin, ptr);
