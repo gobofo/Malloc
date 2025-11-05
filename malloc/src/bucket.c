@@ -9,7 +9,7 @@ static void *my_get_page(size_t lenght)
 				lenght);
 		return NULL;
 	}
-	void *addr = mmap(NULL, 4096, PROT_READ | PROT_WRITE,
+	void *addr = mmap(NULL, lenght, PROT_READ | PROT_WRITE,
 			MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 	if (addr == MAP_FAILED){
 		warnx("my_get_page: mmap failed");
@@ -20,15 +20,20 @@ static void *my_get_page(size_t lenght)
 
 struct bucket* add_bucket(struct bucket* next_bucket, size_t size_block){
 
-	struct bucket* bucket = my_get_page(4096);
+	size_t taille = 4096;
+
+	while(taille<size_block+sizeof(struct bucket))
+		taille*=2;
+
+	struct bucket* bucket = my_get_page(taille);
 
 	if(!bucket)
 		return NULL;
 
-	bucket->size_bucket = 4096;
+	bucket->size_bucket = taille;
 	bucket->size_block = size_block;
 	bucket->next_bucket = next_bucket;
-	bucket->data_number = (4096 - sizeof(struct bucket))/bucket->size_block;
+	bucket->data_number = (taille - sizeof(struct bucket))/bucket->size_block;
 	bucket->flags = 1;
 	for(size_t i = 1; i<bucket->data_number; i++){
 		bucket->flags=(bucket->flags<<1) +1;
@@ -82,4 +87,45 @@ struct bucket* get_bucket_of_size_n(struct bucket* bucket, size_t size_block){
 	if(bucket->size_block == size_block)
 		return bucket;
 	return get_bucket_of_size_n(bucket->next_bucket, size_block);
+}
+
+
+bool is_a_bucket(struct bucket* bucket, void* p){
+
+	if(!bucket)
+		return false;
+	if(bucket == p)
+		return true;
+	return is_a_bucket(bucket->next_bucket, p);
+}
+
+size_t get_block_number(struct bucket *bucket, char* ptr){
+	
+	char* first_block = (char*)bucket + sizeof(struct bucket) + 16 - sizeof(struct bucket)%16;
+	return (ptr - first_block)/bucket->size_block;
+}
+
+
+bool is_bucket_free(struct bucket* bucket){
+	
+	long long all_free = 1;
+	for(size_t i = 1; i<bucket->data_number; i++){
+		all_free=(all_free<<1) + 1;
+	}
+
+	return all_free == bucket->flags;
+}
+
+struct bucket* remove_bucket(struct bucket* bucket, struct bucket* bucket_to_remove){
+	if(!bucket)
+		return NULL;
+
+	if(bucket == bucket_to_remove){
+		struct bucket* next = bucket->next_bucket;
+		munmap(bucket, bucket->size_bucket);
+		return next;
+	}
+
+	bucket->next_bucket = remove_bucket(bucket->next_bucket, bucket_to_remove);
+	return bucket;
 }
