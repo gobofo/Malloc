@@ -3,20 +3,24 @@
 #include <stdio.h>
 
 int main(int argc, char* argv[]){
-	printf("%s\n", argv[0]);
-	fflush(stdout);
-	if(argc!=3){
-		return 0;
-	}
-	char* texte = malloc(strlen(argv[1])+1);
-	strcpy(texte, argv[1]);
-	
-	char* texte2 = malloc(strlen(argv[2]+1));
-	strcpy(texte2, argv[2]);
-
-	printf("%p\n", texte);
-	printf("%p\n", texte2);
-	return 0;
-
-
+malloc(32768);
+malloc(1072); 
+malloc(67);   
+malloc(1180); 
+malloc(69);   
+malloc(69);   
+malloc(74);   
+malloc(80);   
+malloc(1164); 
+malloc(70);   
+malloc(74);   
+malloc(80);   
+malloc(32768);
+malloc(32768);
+malloc(84);
+malloc(96);   
+malloc(80);   
+malloc(80);   
+malloc(32768);
+malloc(24);
 }

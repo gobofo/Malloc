@@ -9,5 +9,9 @@ OBJS = ${SRCS:.c=.o}
 library: $(OBJS)
 	$(CC) $(LDFLAGS) -o libmalloc.so $(OBJS)
 
+debug: CFLAGS += -g
+debug: $(OBJS)
+	$(CC) $(LDFLAGS) -o libmalloc.so $(OBJS)
+
 clean:
 	$(RM) $(OBJS) libmalloc.so
