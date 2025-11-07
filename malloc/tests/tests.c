@@ -270,6 +270,45 @@ Test(realloc, preserve_middle_region_when_growing)
     free(q);
 }
 
+Test(realloc, new_pointer)
+{
+    void *p1 = malloc(1);
+    void *p2 = realloc(p1, 3);
+
+    cr_assert(p1 == p2);
+
+    free(p2);
+}
+Test(realloc, new_pointer2)
+{
+    void *p1 = malloc(64);
+    void *p2 = realloc(p1, 65);
+
+    cr_assert(p1 != p2);
+
+    free(p2);
+}
+
+Test(realloc, new_pointer3)
+{
+    void *p1 = malloc(65);
+    void *p2 = realloc(p1, 64);
+
+    cr_assert(p1 != p2);
+
+    free(p2);
+}
+
+Test(realloc, new_pointer4)
+{
+    void *p1 = malloc(66);
+    void *p2 = realloc(p1, 65);
+
+    cr_assert(p1 == p2);
+
+    free(p2);
+}
+
 // memory
 Test(memory, inter_malloc_free_realloc)
 {
