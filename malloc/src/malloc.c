@@ -18,13 +18,11 @@ static size_t get_upper_two_power(size_t n)
     if (n < TAILLE_MIN)
         return TAILLE_MIN;
 
-    size_t decal = 0;
-    while (n > 0)
-    {
-        n = n >> 1;
-        decal++;
-    }
-    return 1 << decal;
+    size_t p = TAILLE_MIN;
+	while(p<n)
+		p<<=1;
+	return p;
+
 }
 
 __attribute__((visibility("default"))) void *malloc(size_t size)
