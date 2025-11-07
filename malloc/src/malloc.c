@@ -47,6 +47,11 @@ __attribute__((visibility("default"))) void *malloc(size_t size)
     if (!right_bucket || right_bucket->flags == 0)
     {
         right_bucket = add_bucket(global.bucket, size);
+        if (!right_bucket)
+        {
+            pthread_mutex_unlock(&global.lock);
+            return NULL;
+        }
         global.bucket = right_bucket;
     }
 
@@ -79,8 +84,6 @@ __attribute__((visibility("default"))) void free(void *ptr)
     size_t n = get_block_number(begin, ptr);
     if (is_nblock_free(begin, n))
     {
-        warnx("you are trying to free an already freed allocation");
-
         pthread_mutex_unlock(&global.lock);
         return;
     }
@@ -125,8 +128,6 @@ __attribute__((visibility("default"))) void *calloc(size_t nmemb, size_t size)
     size_t res;
     if (__builtin_mul_overflow(nmemb, size, &res))
     {
-        warnx("overflow in calloc");
-
         return NULL;
     }
     void *p = malloc(res);
