@@ -107,6 +107,11 @@ __attribute__((visibility("default"))) void *realloc(void *ptr, size_t size)
     {
         return malloc(size);
     }
+    if (size == 0)
+    {
+        free(ptr);
+        return NULL;
+    }
     if (!need_to_move(ptr, size))
     {
         return ptr;
@@ -114,6 +119,8 @@ __attribute__((visibility("default"))) void *realloc(void *ptr, size_t size)
 
     struct bucket *begin = page_begin(ptr, 4096);
     void *p = malloc(size);
+    if (!p)
+        return NULL;
     if (size > begin->size_block)
         memcpy(p, ptr, begin->size_block);
     else
@@ -131,6 +138,8 @@ __attribute__((visibility("default"))) void *calloc(size_t nmemb, size_t size)
         return NULL;
     }
     void *p = malloc(res);
+    if (p == NULL)
+        return NULL;
     memset(p, 0, res);
 
     return p;
