@@ -1,11 +1,21 @@
 #include <err.h>
+#include <pthread.h>
 #include <stddef.h>
 #include <string.h>
 
 #include "bucket.h"
 #define TAILLE_MIN 64
 
-struct bucket *bucket = NULL;
+struct global
+{
+    struct bucket *bucket;
+    pthread_mutex_t lock;
+};
+
+struct global global = {
+    .bucket = NULL,
+    .lock = PTHREAD_MUTEX_INITIALIZER,
+};
 
 void *page_begin(void *ptr, size_t page_size)
 {
@@ -19,10 +29,9 @@ static size_t get_upper_two_power(size_t n)
         return TAILLE_MIN;
 
     size_t p = TAILLE_MIN;
-	while(p<n)
-		p<<=1;
-	return p;
-
+    while (p < n)
+        p <<= 1;
+    return p;
 }
 
 __attribute__((visibility("default"))) void *malloc(size_t size)
@@ -30,20 +39,26 @@ __attribute__((visibility("default"))) void *malloc(size_t size)
     if (size == 0)
         return NULL;
 
+    pthread_mutex_lock(&global.lock);
+
     size = get_upper_two_power(size);
 
-    struct bucket *right_bucket = get_bucket_of_size_n(bucket, size);
+    struct bucket *right_bucket = get_bucket_of_size_n(global.bucket, size);
     if (!right_bucket || right_bucket->flags == 0)
     {
-        right_bucket = add_bucket(bucket, size);
-        bucket = right_bucket;
+        right_bucket = add_bucket(global.bucket, size);
+        global.bucket = right_bucket;
     }
 
     size_t n = get_free_block(right_bucket);
 
     set_block_free(right_bucket, n, 0);
 
-    return get_n_block(right_bucket, n);
+    void *return_value = get_n_block(right_bucket, n);
+
+    pthread_mutex_unlock(&global.lock);
+
+    return return_value;
 }
 
 __attribute__((visibility("default"))) void free(void *ptr)
@@ -51,21 +66,29 @@ __attribute__((visibility("default"))) void free(void *ptr)
     if (ptr == NULL)
         return;
 
+    pthread_mutex_lock(&global.lock);
+
     struct bucket *begin = page_begin(ptr, 4096);
-    if (!is_a_bucket(bucket, begin))
+    if (!is_a_bucket(global.bucket, begin))
     {
         //		warnx("you are trying to free a non allocated pointer");
+
+        pthread_mutex_unlock(&global.lock);
         return;
     }
     size_t n = get_block_number(begin, ptr);
     if (is_nblock_free(begin, n))
     {
         warnx("you are trying to free an already freed allocation");
+
+        pthread_mutex_unlock(&global.lock);
         return;
     }
     set_block_free(begin, n, 1);
     if (is_bucket_free(begin))
-        bucket = remove_bucket(bucket, begin);
+        global.bucket = remove_bucket(global.bucket, begin);
+
+    pthread_mutex_unlock(&global.lock);
 }
 
 static bool need_to_move(void *ptr, size_t size)
@@ -78,10 +101,13 @@ static bool need_to_move(void *ptr, size_t size)
 __attribute__((visibility("default"))) void *realloc(void *ptr, size_t size)
 {
     if (!ptr)
+    {
         return malloc(size);
-
+    }
     if (!need_to_move(ptr, size))
+    {
         return ptr;
+    }
 
     struct bucket *begin = page_begin(ptr, 4096);
     void *p = malloc(size);
@@ -90,6 +116,7 @@ __attribute__((visibility("default"))) void *realloc(void *ptr, size_t size)
     else
         memcpy(p, ptr, size);
     free(ptr);
+
     return p;
 }
 
@@ -99,9 +126,11 @@ __attribute__((visibility("default"))) void *calloc(size_t nmemb, size_t size)
     if (__builtin_mul_overflow(nmemb, size, &res))
     {
         warnx("overflow in calloc");
+
         return NULL;
     }
     void *p = malloc(res);
     memset(p, 0, res);
+
     return p;
 }
